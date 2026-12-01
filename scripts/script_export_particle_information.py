@@ -17,6 +17,9 @@ all outputs or one file per output.
 from __future__ import absolute_import, division, print_function, unicode_literals
 import numpy
 import os
+from PyQt6.QtCore import Qt
+from PyQt6.QtGui import *
+from PyQt6.QtWidgets import *
 
 
 AUTOFILL_ENV_VAR = "ROCKY_SCRIPTS_AUTOFILL"
@@ -69,24 +72,10 @@ def write_gf_for_timestep(particles, filtered_names, case_file, time_step):
 def export_particle_information(input_dict):
     # This is the main function
     
-    # Checking if a project is opened
-    project = api.GetProject()
-    if project is None:
-        message = [(None, '<b>Information</b>: There is no project opened. Please open a project before running this script.')]
-    
-        print("Result:", fedit(message, title="Error message"))
-        return                           
-    
     # Getting study    
+    project = api.GetProject()  
     study = project.GetStudy()
     timeset = study.GetTimeSet()
-    
-    # Checking if the case has results
-    if not study.HasResults():
-        message = [(None, '<b>Information</b>: There are no results in this project. Please run the project before exporting particle information.')]
-
-        print("Result:", fedit(message, title="Error message"))                          
-        return   
     
     # Checking project path and creating a new folder to save files
     folder_name = PARTICLE_DATA_FOLDER
@@ -101,6 +90,7 @@ def export_particle_information(input_dict):
     if input_dict is None:
         print("Script canceled")
         return
+    
     # Getting grid functions list
     filtered_names = input_dict['selected_properties_list']
     multiple_files = input_dict['one_file_per_output']
@@ -108,20 +98,28 @@ def export_particle_information(input_dict):
     time_stop = int(input_dict['final_time'].split(":")[0])
 
     # Dealing with the case the user has set final time < initial time
-    if (time_start > time_stop):
-        message = [(None, '<b>Information</b>: Final time is smaller then initial time. Please correct the order.')]
-
-        print("Result:", fedit(message, title="Error message")) 
+    if time_start > time_stop:
+        msg = QMessageBox()
+        msg.setIcon(QMessageBox.Icon.Information)
+        msg.setWindowTitle("Invalid Time Range")
+        msg.setText(
+            "Final time is smaller than initial time. Please correct the order."
+        )
+        msg.exec()
         return
     
     # Checking if at least one property was selected. If not, warn user
     gf_selected = [i for i, x in enumerate(filtered_names) if x is not False]
     
-    if (gf_selected == []):
-        message = [(None, '<b>Information</b>: No property was selected for exporting. Please select at least one property to export.')]
-
-        print("Result:", fedit(message, title="Error message")) 
-        return     
+    if gf_selected == []:
+        msg = QMessageBox()
+        msg.setIcon(QMessageBox.Icon.Information)
+        msg.setWindowTitle("No Property Selected")
+        msg.setText(
+            "No property was selected for exporting. Please select at least one property to export."
+        )
+        msg.exec()
+        return    
     
     # Moving to first time step with particle to check the len of the property
     first_time_with_particles = -1
@@ -134,9 +132,13 @@ def export_particle_information(input_dict):
     
     # If there are no particles in any time step, warn the user
     if first_time_with_particles == -1:
-        message = [(None, '<b>Information</b>: There are no particles in the selected time range. Please select a time range that contains particles.')]
-
-        print("Result:", fedit(message, title="Error message"))
+        msg = QMessageBox()
+        msg.setIcon(QMessageBox.Icon.Information)
+        msg.setWindowTitle("No Particles Found")
+        msg.setText(
+            "There are no particles in the selected time range. Please select a time range that contains particles."
+        )
+        msg.exec()
         return
                
     app.GoToTimeStep(first_time_with_particles)
@@ -178,12 +180,6 @@ def export_particle_information(input_dict):
             write_gf_for_timestep(particles, filtered_names, case_file, time_step)
             
             case_file.close()
-
-
-
-from PyQt6.QtCore import Qt
-from PyQt6.QtGui import *
-from PyQt6.QtWidgets import *
 
 class MainWindow(QMainWindow):
     def __init__(self,properties_list,time_list,output_dict, parent=None):
@@ -259,26 +255,57 @@ class MainWindow(QMainWindow):
             self.listWidget.item(index).setCheckState(desired_state)
 
 
-study = app.GetStudy()
+# Checking if a project is opened
+project = api.GetProject()
+if project is None:
+    msg = QMessageBox()
+    msg.setIcon(QMessageBox.Icon.Information)
+    msg.setWindowTitle("No Project Opened")
+    msg.setText(
+        "There is no project opened. Please open a project before running this script."
+    )
+    msg.exec()   
 
-time_array = study.GetTimeSet().GetValues()
-gflist = study.GetParticles().GetGridFunctionNames()
-
-input_dict = {'inputs_defined': False}
-
-# If set, run without UI (automation / CI)
-if os.environ.get(AUTOFILL_ENV_VAR, "0") == AUTOFILL_ENABLED_VALUE:
-    # Defaults: select all properties, single file, full time range
-    input_dict['selected_properties_list'] = list(gflist)
-    input_dict['one_file_per_output'] = False
-    input_dict['initial_time'] = f"0: {time_array[0]}s"
-    input_dict['final_time'] = f"{len(time_array)-1}: {time_array[-1]}s"
-    input_dict['inputs_defined'] = True
 else:
-    MainWindow(gflist, ["% s" % i for i in time_array], input_dict)
+    study = app.GetStudy()
 
-if input_dict['inputs_defined']:
-    export_particle_information(input_dict)
-else:
-    Message = [(None, '<b>Information</b>: Script canceled by the user.')]
-    print("Result:", fedit(Message, title="Error message"))
+    input_dict = {'inputs_defined': False}
+
+    # Checking if the study has results
+    if not study.HasResults():
+
+        msg = QMessageBox()
+        msg.setIcon(QMessageBox.Icon.Information)
+        msg.setWindowTitle("Missing Project Results")
+        msg.setText(
+            "There are no results in this project. Please run the project before exporting particle information."
+        )
+        msg.exec()
+
+    else:
+
+        time_array = study.GetTimeSet().GetValues()
+        gflist = study.GetParticles().GetGridFunctionNames()
+
+        # If set, run without UI (automation / CI)
+        if os.environ.get(AUTOFILL_ENV_VAR, "0") == AUTOFILL_ENABLED_VALUE:
+            input_dict['selected_properties_list'] = list(gflist)
+            input_dict['one_file_per_output'] = False
+            input_dict['initial_time'] = f"0: {time_array[0]}s"
+            input_dict['final_time'] = f"{len(time_array)-1}: {time_array[-1]}s"
+            input_dict['inputs_defined'] = True
+        else:
+            MainWindow(
+                gflist,
+                ["% s" % i for i in time_array],
+                input_dict
+            )
+
+        if input_dict['inputs_defined']:
+            export_particle_information(input_dict)
+        else:
+            msg = QMessageBox()
+            msg.setIcon(QMessageBox.Icon.Information)
+            msg.setWindowTitle("Script Canceled")
+            msg.setText("Script canceled by the user.")
+            msg.exec()

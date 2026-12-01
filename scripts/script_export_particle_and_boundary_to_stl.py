@@ -23,7 +23,7 @@ import os
 from six.moves import range
 import struct
 from enum import Enum
-from PyQt6.QtWidgets import (QApplication, QDialog, QVBoxLayout, QLabel, QComboBox, QDoubleSpinBox, QPushButton)
+from PyQt6.QtWidgets import (QApplication, QDialog, QVBoxLayout, QLabel, QComboBox, QDoubleSpinBox, QPushButton, QMessageBox)
 
 facet_dtype = {
     'names': ['normals', 'x', 'y', 'z', 'attr'],
@@ -260,9 +260,13 @@ def export_particles():
     # Checking if a project is opened
     project = api.GetProject()
     if project is None:
-        Message = [(None, '<b>Information</b>: There is no project opened. Please open a project before running this macro.')]
-
-        print("Result:", fedit(Message, title="Error message"))
+        msg = QMessageBox()
+        msg.setIcon(QMessageBox.Icon.Information)
+        msg.setWindowTitle("No Project Opened")
+        msg.setText(
+            "There is no project opened. Please open a project before running this script."
+        )
+        msg.exec()
         return   
 
     # Getting study                           
@@ -271,9 +275,13 @@ def export_particles():
 
     # Checking if the case has results
     if not study.HasResults():
-        Message = [(None, '<b>Information</b>: There are no results in this project. Please run the project before exporting particle information.')]
-
-        print("Result:", fedit(Message, title="Error message"))                          
+        msg = QMessageBox()
+        msg.setIcon(QMessageBox.Icon.Information)
+        msg.setWindowTitle("Missing Project Results")
+        msg.setText(
+            "There are no results in this project. Please run the project before exporting particle information."
+        )
+        msg.exec()
         return   
     
     # Checking if the project has multi-component particles
@@ -281,8 +289,14 @@ def export_particles():
     particles = study.GetParticles()
     for particle in particle_collection:
         if particle.GetFlexible():
-            Message = [(None, '<b>Information</b>: Project has multi-component/flexible particles. This script only supports single-element particles.')]
-            print("Result:", fedit(Message, title="Error message"))
+            msg = QMessageBox()
+            msg.setIcon(QMessageBox.Icon.Information)
+            msg.setWindowTitle("Unsupported Particle Type")
+            msg.setText(
+                "Project has multi-element/flexible particles. "
+                "This script only supports single-element particles."
+            )
+            msg.exec()
             return 
         
     # Checking project path and creating a new folder to save files    
