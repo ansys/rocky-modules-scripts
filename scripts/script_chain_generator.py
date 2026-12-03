@@ -7,8 +7,8 @@ Script description:
 
 @author: Ansys
 @script_id:script_chain_generator
-@date: 2022-07
-@version: 1.2.0
+@date: 2026-12
+@version: 1.2.1
 """
 
 import math
@@ -399,8 +399,15 @@ def chain_distribution(number_chains, number_links):
 if __name__ == "__main__":
     pass
 else:
+    
+    project = app.GetProject()
+    project_filename = project.GetProjectFilename()
 
-    base_dir = Path.cwd()
+    if not project_filename:
+        raise RuntimeError("Save the Rocky project before generating chain files.")
+
+    base_dir = Path(project_filename).parent / "ChainGenerator"
+    base_dir.mkdir(parents=True, exist_ok=True)
 
     link_data = link_geo()
     chain_data = chain_position()
