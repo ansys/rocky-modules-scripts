@@ -11,8 +11,8 @@ all outputs or one file per output.
 
 @author: Ansys
 @script_id:script_export_sph_element_properties
-@version: 1.0
-@date: 01 - 2026
+@version: 1.1.0
+@date: 12 - 2026
 '''
 from __future__ import absolute_import, division, print_function, unicode_literals
 import numpy
@@ -98,10 +98,10 @@ def export_sph_element_information(input_dict):
     # Checking if a project is opened
     project = api.GetProject()
     if project is None:
-        Message = [(None, '<b>Information</b>: There is no project opened. Please open a project before running this script.')]
-    
-        print("result:", fedit(Message, title="Error message"))
-        return                           
+        raise RuntimeError(
+            "<b>Information</b>: There is no project opened.\n\n"
+            "Please open a project before running this script."
+        )                                 
     
     # Getting study    
     study = project.GetStudy()
@@ -109,10 +109,10 @@ def export_sph_element_information(input_dict):
     
     # Checking if the case has results
     if not study.HasResults():
-        Message = [(None, '<b>Information</b>: There are no results in this project. Please run the project before exporting SPH element information.')]
-
-        print("result:", fedit(Message, title="Error message"))                          
-        return   
+        raise RuntimeError(
+            "<b>Information</b>: There are no results in this project.\n\n"
+            "Please run the project before exporting SPH element information."
+        )
     
     #checking project path and creating a new folder to save files
     folder_name = SPH_DATA_FOLDER
@@ -135,19 +135,19 @@ def export_sph_element_information(input_dict):
 
     # dealing with the case the user has set final time < initial time
     if (time_start > time_stop):
-        Message = [(None, '<b>Information</b>: Final time is smaller then initial time. Please correct the order.')]
-
-        print("result:", fedit(Message, title="Error message")) 
-        return
+        raise RuntimeError(
+            "<b>Information</b>: Final time is smaller then initial time.\n\n"
+            "Please correct the order."
+        )
     
     #Checking if at least one property was selected. If not, warn user
     gf_selected = [i for i, x in enumerate(filtered_names) if x is not False]
     
     if (gf_selected == []):
-        Message = [(None, '<b>Information</b>: No property was selected for exporting. Please select at least one property to export.')]
-
-        print("result:", fedit(Message, title="Error message")) 
-        return     
+        raise RuntimeError(
+            "<b>Information</b>: No property was selected for exporting.\n\n"
+            "Please select at least one property to export."
+        )
     
     # Moving to first time step with SPH elements to check the length of the property
     first_time_with_sph_elements = -1
@@ -159,10 +159,11 @@ def export_sph_element_information(input_dict):
             break
     # If there are no SPH elements in any time step, warn the user
     if first_time_with_sph_elements == -1:
-        Message = [(None, '<b>Information</b>: There are no SPH elements in the selected time range. Please select a time range that contains SPH elements.')]
+        raise RuntimeError(
+            "<b>Information</b>: There are no SPH elements in the selected time range.\n\n"
+            "Please select a time range that contains SPH elements."
+        )
 
-        print("result:", fedit(Message, title="Error message"))
-        return
                
     app.GoToTimeStep(first_time_with_sph_elements)
 
@@ -306,5 +307,6 @@ else:
 if input_dict['inputs_defined']:
     export_sph_element_information(input_dict)
 else:
-    Message = [(None, '<b>Information</b>: Script canceled by the user.')]
-    print("result:", fedit(Message, title="Error message"))
+    raise RuntimeError(
+        "<b>Information</b>: Script canceled by the user."
+    )
