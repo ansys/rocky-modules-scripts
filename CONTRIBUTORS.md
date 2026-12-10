@@ -6,4 +6,8 @@
 
 ## Individual Contributors
 
-* [Vinicius Daroz](https://github.com/viniciusdaroz)
+* [Fernando Kroetz](https://github.com/fmkroetz)
+
+* [Lucas Zanatta](https://github.com/LRZanatta)
+
+* [Sergio Villalva](https://github.com/svillalv)
